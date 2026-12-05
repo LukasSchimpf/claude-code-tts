@@ -47,15 +47,24 @@ matter visually get lost or garbled:
   ports read as numbers or noise.
 - **Jargon:** project names and uncommon terms are mispronounced.
 
-**Idea:** a step between the reply and the TTS engine produces a "spoken
-version" that is then read verbatim. In rising order of effort:
+**First approach (in progress):** the Hands-free output style
+(`mod/output-styles/hands-free.md`) has Claude write replies for listening in
+the first place: no extra latency, model or hardware, and Claude knows best
+which details matter. Refine it from real use. Variant to consider: keep the
+normal visual reply and append a hidden spoken version (a fenced `spoken`
+block the mod hides with a `CodeBlock` render hook and the engine prefers).
+
+**Fallback idea:** a step between the reply and the TTS engine produces a
+"spoken version" that is then read verbatim. In rising order of effort:
 1. **Rules (no model):** speak punctuation inside code spans (`tts-replay` →
    "tts dash replay"), describe hashes ("commit 2 0 7 0") or skip them,
    read tables row by row, shorten long paths to the file name.
 2. **Pronunciation dictionary:** user-editable regex → spoken-form pairs
    (e.g. `JSON` → "jay-son", `kubectl` → "cube control"). Prior art:
    VoiceMode's `VOICEMODE_PRONOUNCE`.
-3. **Model rewrite:** a small model (e.g. Haiku, or a local model) rewrites the
+3. **Model rewrite:** a small model (e.g. Haiku, or a local model: a 3 to 4B
+   model at Q4 fits next to Kokoro on a 6 GB GPU and, streamed paragraph by
+   paragraph, should start speaking in about 1 to 1.5 s) rewrites the
    reply for listening: reads code precisely, describes visual structure,
    summarizes long output, sounds conversational. Must stay off the main
    session's tokens and keep latency low (start speaking the first rewritten

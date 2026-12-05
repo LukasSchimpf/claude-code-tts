@@ -50,6 +50,30 @@ That's it: the next reply is read aloud.
 **Uninstall:** `/plugin uninstall tts`. Your settings stay in
 `~/.config/claude-tts/` until you delete them.
 
+## Hands-free mode
+
+Hands-free mode means working by voice alone: you dictate your messages
+(Claude Code's built-in `/voice`, or any speech-to-text tool) and listen to
+the replies, without needing to look at the screen.
+
+The plugin ships an output style for this, **Hands-free** (`tts:Hands-free`).
+It asks Claude to write replies to be heard rather than read:
+
+- the answer first, short (about 30 to 60 seconds of speech), offering detail
+  instead of dumping it
+- no tables, headings, code blocks or symbol-heavy text
+- names and commands spoken precisely ("slash tts dash replay"), long IDs like
+  commit hashes summarized instead of read out
+- options numbered in words, so you can answer "the second one"
+- dictated messages read charitably, with a short confirming question when a
+  misheard word would matter
+
+Only the presentation changes: Claude's reasoning, tool use and code are the
+same, and Claude Code's coding instructions stay active. The style is
+installed with the plugin but not switched on. To use it, pick it in
+`/config` → Output style, and switch back to `default` when you're at the
+screen again.
+
 ## Dependencies
 
 | What | Used for | Notes |
@@ -91,6 +115,7 @@ The same commands work in a terminal as `tts <command>` (see Optional extras).
 mod/                      the Claude Code plugin
   hooks/register.ts       wires the engine into Claude Code
   engine/speak.py         the engine: text cleanup, synthesis, playback
+  output-styles/          the Hands-free output style
 
 Claude finishes a reply
   └─ Stop event ─► speak.py hook
