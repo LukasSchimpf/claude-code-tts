@@ -111,7 +111,8 @@ export const register: Register = on => {
   // status line command's output, if any).
   on('ui.render', { component: 'StatusLine' }, ($, e, next) => {
     if (current === null) return next(e)
-    const text = e.props.text ? `${e.props.text}  ${segment(current)}` : segment(current)
+    const own = e.props.text?.trimEnd()
+    const text = own ? `${own}  ${segment(current)}` : segment(current)
     return next({ ...e, props: { ...e.props, text } })
   })
 
