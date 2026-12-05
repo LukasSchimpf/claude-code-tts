@@ -21,12 +21,6 @@ Not in priority order.
 Extend `/tts` to the other config keys (`max_chars`, `code_placeholder`), e.g.
 a general `/tts set <key> <value>`.
 
-## One-step install
-
-Move the two `settings.json` hooks (Stop, UserPromptSubmit) into the mod, so
-installing the plugin sets everything up. Keep the plain hook setup documented
-for people who only want the engine.
-
 ## Conversational summaries
 
 Optionally rewrite the reply into something more conversational before speaking
@@ -40,3 +34,7 @@ Optionally rewrite the reply into something more conversational before speaking
   did not work: dictation state never shows there.)
 - **Voice speed from inside Claude Code:** `/tts speed 1.5`, shown in the
   status line when it isn't 1.
+- **One-step install:** the engine ships inside the plugin (`mod/engine/`), and
+  the plugin hooks Claude Code's Stop and prompt-submit events itself, so
+  `/plugin install` replaces cloning the repo and editing `settings.json`.
+  Settings moved to `~/.config/claude-tts/`.

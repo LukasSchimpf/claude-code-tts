@@ -1,7 +1,3 @@
-# personal config and runtime state
-config.json
-disabled
-player.pid
-tts.log
-__pycache__/
+# engine-written types for the editor
 mod/.claude-plugin/types/
+__pycache__/

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Lightweight read-aloud for Claude Code replies.
 
-Runs as a Stop hook (no model involvement, no tokens). Speaks the final
+Called by the Claude Code mod in this plugin (or by a Stop hook); no model
+involvement, no tokens. Speaks the final
 assistant message via a local Kokoro server (OpenAI-compatible speech API),
 played through paplay (PulseAudio / PipeWire). Failures go to tts.log.
 
@@ -24,11 +25,15 @@ import queue
 import urllib.request
 from pathlib import Path
 
-HOME = Path(__file__).resolve().parent
-CONFIG = HOME / "config.json"
-DISABLED = HOME / "disabled"
-PIDFILE = HOME / "player.pid"
-LOG = HOME / "tts.log"
+# Settings live outside the plugin folder, which plugin updates replace.
+_home = Path.home()
+CONF_DIR = Path(os.environ.get("CLAUDE_TTS_HOME") or
+                Path(os.environ.get("XDG_CONFIG_HOME") or _home / ".config") / "claude-tts")
+STATE_DIR = Path(os.environ.get("XDG_STATE_HOME") or _home / ".local/state") / "claude-tts"
+CONFIG = CONF_DIR / "config.json"      # user settings (speed, voice, ...)
+DISABLED = CONF_DIR / "disabled"       # flag file: present = off
+PIDFILE = STATE_DIR / "player.pid"
+LOG = STATE_DIR / "tts.log"
 
 DEFAULTS = {
     "kokoro_url": "http://127.0.0.1:8880/v1/audio/speech",
@@ -50,6 +55,7 @@ def cfg():
 
 def log(msg):
     try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
         with LOG.open("a") as f:
             f.write(msg.rstrip() + "\n")
     except Exception:
@@ -176,6 +182,7 @@ def play_kokoro(text: str, c: dict):
 def player(text_file: str):
     """Detached worker: owns its own process group so `stop` can kill it."""
     kill_previous()
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
     PIDFILE.write_text(str(os.getpid()))
     c = cfg()
     try:
@@ -225,6 +232,7 @@ def set_config(key, value):
     except Exception:
         c = {}
     c[key] = value
+    CONF_DIR.mkdir(parents=True, exist_ok=True)
     CONFIG.write_text(json.dumps(c, indent=2) + "\n")
 
 
@@ -253,6 +261,7 @@ def main():
         DISABLED.unlink(missing_ok=True)
         print("tts: on")
     elif cmd == "off":
+        CONF_DIR.mkdir(parents=True, exist_ok=True)
         DISABLED.touch()
         kill_previous()
         print("tts: off")

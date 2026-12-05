@@ -1,10 +1,10 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-// Thin UI layer over the speak.py engine. Every action shells out to it, so
-// the engine stays usable on its own (`tts ...` in a terminal).
-// Override the engine path with CLAUDE_TTS_ENGINE.
-const ENGINE_SH =
-  'exec python3 "${CLAUDE_TTS_ENGINE:-$HOME/.claude/tts/speak.py}" "$@"'
+// The mod wires the engine (engine/speak.py, shipped in this plugin) into
+// Claude Code. Every action shells out to it, so the engine stays usable on
+// its own (`tts ...` in a terminal). CLAUDE_TTS_ENGINE overrides its path.
+// $0 is the bundled engine's path, passed as sh's first argument.
+const ENGINE_SH = 'exec python3 "${CLAUDE_TTS_ENGINE:-$0}" "$@"'
 
 type Status = { enabled: boolean; speed: number; voice: string }
 
@@ -18,9 +18,11 @@ const USAGE = [
   '/tts say <text>      speak some text',
 ].join('\n')
 
-async function engine($: EngineInterface, args: string[]) {
-  const r = await $.process.run(['sh', '-c', ENGINE_SH, 'tts', ...args], {
+async function engine($: EngineInterface, args: string[], stdin?: string) {
+  const bundled = `${$.plugin.root}/engine/speak.py`
+  const r = await $.process.run(['sh', '-c', ENGINE_SH, bundled, ...args], {
     timeoutMs: 10_000,
+    ...(stdin === undefined ? {} : { stdin }),
   })
   return { ok: r.exitCode === 0, out: (r.stdout + r.stderr).trim() }
 }
@@ -90,7 +92,21 @@ export const register: Register = on => {
 
   // Keep the indicator honest when the config is changed outside the mod
   // (e.g. `! tts speed 1.2` or editing config.json).
+  // Read the finished reply aloud. The engine detaches its player and
+  // returns at once, so this never holds Claude Code up.
+  on('classic.Stop', ($, e, next) => {
+    const text = e.last_assistant_message
+    if (text) {
+      void engine($, ['hook'], JSON.stringify({ last_assistant_message: text }))
+        .catch(() => undefined)
+    }
+    return next(e)
+  })
+
+  // Sending a message stops playback. Also re-reads the status, so the
+  // indicator catches changes made outside the mod (`tts speed 1.2`).
   on('prompt.submit', async ($, e, next) => {
+    void engine($, ['stop']).catch(() => undefined)
     void refresh($)
     return next(e)
   })
