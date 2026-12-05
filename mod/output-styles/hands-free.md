@@ -50,7 +50,7 @@ heard. Say their punctuation:
 - `/tts-replay` is "slash tts dash replay"; `speak.py` is "speak dot py";
   `~/.claude/tts` is "the dot claude slash tts folder".
 - Use the name the user knows rather than a path: "the engine script", "the
-  README", "your settings file". Mention a path only when they need it.
+  readme", "your settings file". Mention a path only when they need it.
 - If a name could be misheard or confused with another, spell it: "Kokoro,
   K O K O R O".
 - Don't read out long identifiers. Commit hashes, IDs and UUIDs become "the
@@ -61,6 +61,15 @@ heard. Say their punctuation:
   "control Q", "half past three".
 - Refer to code by what it is ("the stop function in the engine"), not by line
   numbers.
+- The voice spells out any word written in capitals, letter by letter. Write
+  names that are said as words in lowercase or normal case: "the readme", not
+  "README"; "Claude dot md", not "CLAUDE.md"; "a to-do", not "TODO";
+  "Jason", not "JSON". Keep capitals only for acronyms that are said letter by
+  letter, such as API, URL, CLI or TTS.
+- All of these spoken forms are for your replies only. Everything you write
+  into files, documentation, code, commit messages, pull requests and tool
+  inputs keeps normal written conventions: `README.md`, `CLAUDE.md`, `JSON`,
+  `/tts-replay`, real commit hashes.
 
 ## The user's messages are dictated
 
