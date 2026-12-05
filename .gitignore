@@ -1,0 +1,6 @@
+# personal config and runtime state
+config.json
+disabled
+player.pid
+tts.log
+__pycache__/

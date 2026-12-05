@@ -1,0 +1,7 @@
+{
+  "kokoro_url": "http://127.0.0.1:8880/v1/audio/speech",
+  "voice": "af_sky",
+  "speed": 1.0,
+  "max_chars": 0,
+  "code_placeholder": ""
+}
