@@ -35,10 +35,34 @@ the person. Needs:
 Extend `/tts` to the other config keys (`max_chars`, `code_placeholder`), e.g.
 a general `/tts set <key> <value>`.
 
-## Conversational summaries
+## Spoken rewrite layer (interpretation before speaking)
 
-Optionally rewrite the reply into something more conversational before speaking
-(e.g. a small model call in the player). Must stay off the main session's tokens.
+**Problem:** the reply is read exactly as written, minus markdown. Details that
+matter visually get lost or garbled:
+- **Exact spelling of code:** `/tts replay` vs `/tts-replay` sound identical;
+  the hyphen, slash, dot or underscore is the important part.
+- **Visual formatting:** tables, lists, diagrams and paths read badly or are
+  hard to follow by ear.
+- **Things that aren't numbers:** commit hashes (`207073b`), versions, IDs and
+  ports read as numbers or noise.
+- **Jargon:** project names and uncommon terms are mispronounced.
+
+**Idea:** a step between the reply and the TTS engine produces a "spoken
+version" that is then read verbatim. In rising order of effort:
+1. **Rules (no model):** speak punctuation inside code spans (`tts-replay` →
+   "tts dash replay"), describe hashes ("commit 2 0 7 0") or skip them,
+   read tables row by row, shorten long paths to the file name.
+2. **Pronunciation dictionary:** user-editable regex → spoken-form pairs
+   (e.g. `JSON` → "jay-son", `kubectl` → "cube control"). Prior art:
+   VoiceMode's `VOICEMODE_PRONOUNCE`.
+3. **Model rewrite:** a small model (e.g. Haiku, or a local model) rewrites the
+   reply for listening: reads code precisely, describes visual structure,
+   summarizes long output, sounds conversational. Must stay off the main
+   session's tokens and keep latency low (start speaking the first rewritten
+   chunk while the rest is processed).
+
+**Notes:** the rewrite could also produce SSML-like hints (pauses, emphasis)
+if the engine supports them. Keep the raw text for replay and for comparison.
 
 ## Done
 
