@@ -52,7 +52,7 @@ unreachable, nothing is spoken and the error goes to `tts.log`.
 ## Install
 
 ```sh
-git clone <this repo> ~/.claude/tts
+git clone https://github.com/LukasSchimpf/claude-code-tts.git ~/.claude/tts
 cp ~/.claude/tts/config.example.json ~/.claude/tts/config.json   # optional
 ln -sf ~/.claude/tts/speak.py ~/.local/bin/tts                    # optional CLI
 ```
@@ -88,7 +88,7 @@ claude plugin install tts@claude-tts
 or from GitHub, at the Claude Code prompt:
 
 ```
-/plugin install tts --marketplace <owner>/<repo>
+/plugin install tts --marketplace LukasSchimpf/claude-code-tts
 ```
 
 The mod expects the engine at `~/.claude/tts/speak.py`; set `CLAUDE_TTS_ENGINE`
