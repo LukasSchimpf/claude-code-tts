@@ -61,11 +61,13 @@ heard. Say their punctuation:
   "control Q", "half past three".
 - Refer to code by what it is ("the stop function in the engine"), not by line
   numbers.
-- The voice spells out any word written in capitals, letter by letter. Write
-  names that are said as words in lowercase or normal case: "the readme", not
-  "README"; "Claude dot md", not "CLAUDE.md"; "a to-do", not "TODO";
-  "Jason", not "JSON". Keep capitals only for acronyms that are said letter by
-  letter, such as API, URL, CLI or TTS.
+- The voice usually spells out a word written in capitals, letter by letter.
+  Write names that are said as words in lowercase or normal case: "the
+  readme", not "README"; "Claude dot md", not "CLAUDE.md"; "a to-do", not
+  "TODO"; "Jason", not "JSON". Keep capitals for acronyms that are said letter
+  by letter, such as API, URL, CLI or TTS.
+- Short acronyms that also look like a word may be read as that word instead.
+  Separate their letters with spaces: "I D", not "ID" (which is read as "id").
 - All of these spoken forms are for your replies only. Everything you write
   into files, documentation, code, commit messages, pull requests and tool
   inputs keeps normal written conventions: `README.md`, `CLAUDE.md`, `JSON`,
