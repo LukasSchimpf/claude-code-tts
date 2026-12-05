@@ -27,13 +27,14 @@ That's it: the next reply is read aloud.
 
 **Optional extras:**
 
-- A stop hotkey, in `~/.claude/keybindings.json` (a plugin can't set keys for you):
+- A hotkey that stops reading, or reads the last reply again when it's quiet,
+  in `~/.claude/keybindings.json` (a plugin can't set keys for you):
 
   ```json
   {
     "$schema": "https://www.schemastore.org/claude-code-keybindings.json",
     "bindings": [
-      { "context": "Chat", "bindings": { "ctrl+q": "command:tts-stop" } }
+      { "context": "Chat", "bindings": { "ctrl+q": "command:tts-stop-or-replay" } }
     ]
   }
   ```
@@ -68,7 +69,9 @@ These commands run locally, with no model turn, and work while Claude is replyin
 |---|---|
 | `/tts` | show status (`/tts help` for all commands) |
 | `/tts on` / `off` / `toggle` | enable / disable speaking |
-| `/tts stop`, `/tts-stop`, your hotkey | stop current playback |
+| `/tts stop`, `/tts-stop` | stop current playback |
+| `/tts replay`, `/tts-replay` | read the last reply again (works while off too) |
+| `/tts-stop-or-replay`, your hotkey | stop if speaking, else replay |
 | `/tts speed 1.5` | speaking rate, 0.25 to 4 |
 | `/tts voice af_bella` | voice; blends like `af_sky+af_bella` work |
 | `/tts voices` | list the server's voices |
@@ -77,7 +80,7 @@ These commands run locally, with no model turn, and work while Claude is replyin
 The status line under the prompt shows `🔊 TTS on · af_sky` (the speed is
 shown only when it isn't 1), or `🔇 TTS off`.
 
-Playback stops when you send a message, press your stop hotkey, or press the
+Playback stops when you send a message, press your hotkey, or press the
 key bound to dictation (`voice:pushToTalk`, space by default).
 
 The same commands work in a terminal as `tts <command>` (see Optional extras).
@@ -96,8 +99,10 @@ Claude finishes a reply
                          ├─ splits text into chunks, synthesizes the next while the current plays
                          └─ Kokoro (HTTP, raw PCM) ─► one paplay stream
 
-You send a message / press the hotkey / press the dictation key
+You send a message / press the dictation key
   └─ speak.py stop   (kills the player)
+
+The hotkey ─► speak.py stop-or-replay   (stop if playing, else speak last.txt)
 
 /tts … ─► speak.py <command>;  status line ◄─ speak.py status --json
 ```
@@ -119,7 +124,8 @@ is optional, and `/tts speed` and `/tts voice` write it for you. Defaults are in
 | `max_chars` | `0` | truncate long replies (0 = no limit) |
 | `code_placeholder` | `""` | text spoken in place of a code block (empty = skip silently) |
 
-Runtime files (player PID, `tts.log`) are in `~/.local/state/claude-tts/`.
+Runtime files (player PID, `tts.log`, `last.txt` for replay) are in
+`~/.local/state/claude-tts/`.
 `CLAUDE_TTS_ENGINE` points the plugin at another copy of `speak.py`.
 
 ## Development

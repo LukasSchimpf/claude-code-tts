@@ -2,15 +2,17 @@
 """Lightweight read-aloud for Claude Code replies.
 
 Called by the Claude Code mod in this plugin (or by a Stop hook); no model
-involvement, no tokens. Speaks the final
-assistant message via a local Kokoro server (OpenAI-compatible speech API),
+involvement, no tokens. Speaks the final assistant message via a local Kokoro server (OpenAI-compatible speech API),
 played through paplay (PulseAudio / PipeWire). Failures go to tts.log.
 
 Usage:
   speak.py hook          # Stop hook: reads hook JSON on stdin
   speak.py on|off|toggle # enable / disable speaking
-  speak.py stop          # stop current playback (also used by UserPromptSubmit hook)
-  speak.py status
+  speak.py stop          # stop current playback
+  speak.py replay        # read the last reply again (even while off)
+  speak.py stop-or-replay  # stop if speaking, else replay (for a hotkey)
+  speak.py speed [N] | voice [ID] | voices
+  speak.py status [--json]
   speak.py say "text"    # speak arbitrary text
 """
 import json
@@ -34,6 +36,7 @@ CONFIG = CONF_DIR / "config.json"      # user settings (speed, voice, ...)
 DISABLED = CONF_DIR / "disabled"       # flag file: present = off
 PIDFILE = STATE_DIR / "player.pid"
 LOG = STATE_DIR / "tts.log"
+LAST = STATE_DIR / "last.txt"          # last reply, for `replay`
 
 DEFAULTS = {
     "kokoro_url": "http://127.0.0.1:8880/v1/audio/speech",
@@ -119,6 +122,14 @@ def chunks(text: str, limit: int = 400):
 
 
 # ---------------------------------------------------------------- playback
+
+def is_playing() -> bool:
+    try:
+        os.kill(int(PIDFILE.read_text()), 0)
+        return True
+    except Exception:
+        return False
+
 
 def kill_previous():
     try:
@@ -218,12 +229,18 @@ def hook():
         data = json.loads(sys.stdin.read(), strict=False)
     except Exception:
         return
-    if DISABLED.exists():
-        return
     msg = data.get("last_assistant_message") or ""
     if not msg:
         return
-    speak_detached(clean(msg, cfg()))
+    text = clean(msg, cfg())
+    try:  # kept even while off, so `replay` can read it on request
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        LAST.write_text(text)
+    except Exception:
+        pass
+    if DISABLED.exists():
+        return
+    speak_detached(text)
 
 
 def set_config(key, value):
@@ -268,6 +285,20 @@ def main():
     elif cmd == "toggle":
         sys.argv[1] = "on" if DISABLED.exists() else "off"
         main()
+    elif cmd == "stop-or-replay":     # one hotkey: stop if speaking, else replay
+        if is_playing():
+            kill_previous()
+            print("stopped")
+        else:
+            sys.argv[1:] = ["replay"]
+            main()
+            print("replaying")
+    elif cmd == "replay":
+        try:
+            text = LAST.read_text()
+        except FileNotFoundError:
+            fail("nothing to replay yet")
+        speak_detached(text)
     elif cmd == "say":
         speak_detached(clean(" ".join(sys.argv[2:]) or sys.stdin.read(), cfg()))
     elif cmd == "speed":

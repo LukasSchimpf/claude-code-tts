@@ -16,6 +16,20 @@ Not in priority order.
   lightweight voices, or a voice-cloning model). Keep the engine behind the
   OpenAI-compatible `/v1/audio/speech` interface so it stays swappable.
 
+## Start dictation after the reply is read
+
+**Goal:** once the reply has been read out, wait a moment (e.g. 2 s), then turn
+Claude Code's voice input on, so you can answer hands-free.
+
+**Status:** deferred. The plugin API has no way to start Claude Code's voice
+recording: no `$.voice` noun, and `voice:pushToTalk` can only be pressed by
+the person. Needs:
+- a signal when playback ends (the engine's player knows; it could notify the
+  mod, e.g. through a file the mod polls or a `$.process.spawn` stream), and
+- a way to start recording: a future API, or our own recording (e.g. via
+  VoiceMode's whisper server) that types the transcript into the prompt
+  (`prompt.fill`/`prompt.edit` events may allow that).
+
 ## More settings from inside Claude Code
 
 Extend `/tts` to the other config keys (`max_chars`, `code_placeholder`), e.g.
@@ -38,3 +52,6 @@ Optionally rewrite the reply into something more conversational before speaking
   the plugin hooks Claude Code's Stop and prompt-submit events itself, so
   `/plugin install` replaces cloning the repo and editing `settings.json`.
   Settings moved to `~/.config/claude-tts/`.
+- **Replay the last reply:** the engine keeps the last reply (`last.txt`);
+  `/tts replay`, `/tts-replay`, and the hotkey's `/tts-stop-or-replay` (stop if
+  speaking, else replay), bound to `ctrl+q`.

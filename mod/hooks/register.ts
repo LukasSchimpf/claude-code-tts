@@ -11,7 +11,9 @@ type Status = { enabled: boolean; speed: number; voice: string }
 const USAGE = [
   '/tts                 show status',
   '/tts on | off | toggle',
-  '/tts stop            stop reading (also: /tts-stop, your hotkey)',
+  '/tts stop            stop reading (also: /tts-stop)',
+  '/tts replay          read the last reply again (also: /tts-replay)',
+  'hotkey               /tts-stop-or-replay: stop if speaking, else replay',
   '/tts speed 1.5       set speed (0.25 to 4)',
   '/tts voice af_bella  set voice (blends: af_sky+af_bella)',
   '/tts voices          list voices',
@@ -54,7 +56,7 @@ export const register: Register = on => {
     await $.command.register({
       name: 'tts',
       description: 'Read-aloud: status, on/off, stop, speed, voice',
-      argumentHint: '[on|off|toggle|stop|speed N|voice ID|voices|say TEXT]',
+      argumentHint: '[on|off|toggle|stop|replay|speed N|voice ID|voices|say TEXT]',
       immediate: true,
     })
     await $.command.register({
@@ -62,8 +64,29 @@ export const register: Register = on => {
       description: 'Stop reading the reply aloud',
       immediate: true,
     })
+    await $.command.register({
+      name: 'tts-stop-or-replay',
+      description: 'Stop reading if speaking, else read the last reply again (hotkey)',
+      immediate: true,
+    })
+    await $.command.register({
+      name: 'tts-replay',
+      description: 'Read the last reply aloud again',
+      immediate: true,
+    })
     void refresh($)
     return next(e)
+  })
+
+  on('command.run', { command: 'tts-stop-or-replay' }, async $ => {
+    const r = await engine($, ['stop-or-replay'])
+    const icon = r.out.endsWith('stopped') ? '⏹' : '🔁'
+    return { text: r.ok ? `${icon} ${r.out}` : r.out, isTextDisplayOnly: true }
+  })
+
+  on('command.run', { command: 'tts-replay' }, async $ => {
+    const r = await engine($, ['replay'])
+    return { text: r.ok ? '🔁 replaying' : r.out, isTextDisplayOnly: true }
   })
 
   on('command.run', { command: 'tts-stop' }, async $ => {
@@ -79,7 +102,7 @@ export const register: Register = on => {
       text = await refresh($)
     } else if (sub === 'help') {
       text = USAGE
-    } else if (['on', 'off', 'toggle', 'stop', 'speed', 'voice', 'voices', 'say'].includes(sub)) {
+    } else if (['on', 'off', 'toggle', 'stop', 'replay', 'speed', 'voice', 'voices', 'say'].includes(sub)) {
       const args = sub === 'say' ? [sub, rest.join(' ')] : [sub, ...rest]
       const r = await engine($, args)
       const line = await refresh($)
