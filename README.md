@@ -101,8 +101,9 @@ These commands run locally, with no model turn, and work while Claude is replyin
 | `/tts voices` | list the server's voices |
 | `/tts say text` | speak some text |
 
-The status line under the prompt shows `🔊 TTS on · af_sky` (the speed is
-shown only when it isn't 1), or `🔇 TTS off`.
+The status line shows a `tts:` segment at its end: the voice, and the speed
+when it isn't 1 (`tts: Sky`, `tts: Sky · 1.5×`), or `tts: off`. It is added
+after your own status line command's output, if you have one (terminal only).
 
 Playback stops when you send a message, press your hotkey, or press the
 key bound to dictation (`voice:pushToTalk`, space by default).

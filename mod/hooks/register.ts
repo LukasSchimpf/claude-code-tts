@@ -29,23 +29,51 @@ async function engine($: EngineInterface, args: string[], stdin?: string) {
   return { ok: r.exitCode === 0, out: (r.stdout + r.stderr).trim() }
 }
 
-function describe(s: Status): string {
-  if (!s.enabled) return '🔇 TTS off'
+// "af_sky" -> "Sky"; blends "af_sky+af_bella(2)" -> "Sky + Bella"
+function voiceName(id: string): string {
+  return id
+    .split('+')
+    .map(part => part.replace(/\(.*\)$/, '').replace(/^[a-z]{2}_/, ''))
+    .map(name => name.charAt(0).toUpperCase() + name.slice(1))
+    .join(' + ')
+}
+
+// Latest engine status, or 'missing' when the engine can't be run. A module
+// variable is enough: refresh() fills it again after a reload.
+let current: Status | 'missing' | null = null
+
+// Plain text, for command output: "TTS on · Sky · 1.5×" / "TTS off"
+function describe(s: Status | 'missing'): string {
+  if (s === 'missing') return 'TTS engine not found (set CLAUDE_TTS_ENGINE)'
+  if (!s.enabled) return 'TTS off'
   const speed = s.speed === 1 ? '' : ` · ${s.speed}×`
-  return `🔊 TTS on${speed} · ${s.voice}`
+  return `TTS on · ${voiceName(s.voice)}${speed}`
+}
+
+// The status line segment, styled like a dim label with a coloured value:
+// "tts: Sky", "tts: Sky · 1.5×", "tts: off"
+const DIM = '\x1b[38;5;60m'
+const ON = '\x1b[38;5;158m'
+const OFF = '\x1b[38;5;242m'
+const WARN = '\x1b[38;5;217m'
+const RESET = '\x1b[0m'
+
+function segment(s: Status | 'missing'): string {
+  if (s === 'missing') return `${DIM}tts: ${WARN}engine not found${RESET}`
+  if (!s.enabled) return `${DIM}tts: ${OFF}off${RESET}`
+  const speed = s.speed === 1 ? '' : ` ${DIM}·${ON} ${s.speed}×`
+  return `${DIM}tts: ${ON}${voiceName(s.voice)}${speed}${RESET}`
 }
 
 async function refresh($: EngineInterface): Promise<string> {
   try {
     const r = await engine($, ['status', '--json'])
-    const line = describe(JSON.parse(r.out) as Status)
-    $.ui.status(line)
-    return line
+    current = JSON.parse(r.out) as Status
   } catch {
-    const line = '⚠ TTS engine not found (set CLAUDE_TTS_ENGINE)'
-    $.ui.status(line)
-    return line
+    current = 'missing'
   }
+  $.ui.invalidate('ui.render')
+  return describe(current)
 }
 
 export const register: Register = on => {
@@ -74,8 +102,18 @@ export const register: Register = on => {
       description: 'Read the last reply aloud again',
       immediate: true,
     })
+    $.ui.status(undefined) // clear the row older versions pinned
     void refresh($)
     return next(e)
+  })
+
+  // Show the indicator at the end of the status line (after the user's own
+  // status line command's output, if any).
+  on('ui.render', { component: 'StatusLine' }, ($, e, next) => {
+    if (current === null) return next(e)
+    const own = e.props.text?.trimEnd()
+    const text = own ? `${own}  ${segment(current)}` : segment(current)
+    return next({ ...e, props: { ...e.props, text } })
   })
 
   on('command.run', { command: 'tts-stop-or-replay' }, async $ => {
@@ -113,8 +151,6 @@ export const register: Register = on => {
     return { text, isTextDisplayOnly: true }
   })
 
-  // Keep the indicator honest when the config is changed outside the mod
-  // (e.g. `! tts speed 1.2` or editing config.json).
   // Read the finished reply aloud. The engine detaches its player and
   // returns at once, so this never holds Claude Code up.
   on('classic.Stop', ($, e, next) => {
