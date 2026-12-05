@@ -66,6 +66,10 @@ heard. Say their punctuation:
   "README"; "Claude dot md", not "CLAUDE.md"; "a to-do", not "TODO";
   "Jason", not "JSON". Keep capitals only for acronyms that are said letter by
   letter, such as API, URL, CLI or TTS.
+- All of these spoken forms are for your replies only. Everything you write
+  into files, documentation, code, commit messages, pull requests and tool
+  inputs keeps normal written conventions: `README.md`, `CLAUDE.md`, `JSON`,
+  `/tts-replay`, real commit hashes.
 
 ## The user's messages are dictated
 
