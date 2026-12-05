@@ -2,8 +2,8 @@
 """Lightweight read-aloud for Claude Code replies.
 
 Runs as a Stop hook (no model involvement, no tokens). Speaks the final
-assistant message via a local Kokoro server (OpenAI-compatible), falling back
-to Windows SAPI through powershell.exe when Kokoro is unreachable.
+assistant message via a local Kokoro server (OpenAI-compatible speech API),
+played through paplay (PulseAudio / PipeWire). Failures go to tts.log.
 
 Usage:
   speak.py hook          # Stop hook: reads hook JSON on stdin
@@ -156,8 +156,8 @@ def play_kokoro(text: str, c: dict):
     if first is None:
         raise err[0] if err else RuntimeError("no audio")
     # One continuous raw stream: chunks play back-to-back, never overlap.
-    # Small latency keeps WSLg's RDP sink from buffering the whole clip, so
-    # killing paplay actually stops the sound.
+    # Small latency keeps sinks that buffer aggressively (e.g. WSLg's RDP
+    # sink) from swallowing the whole clip, so killing paplay stops the sound.
     p = subprocess.Popen(["paplay", "--raw", "--rate=24000", "--channels=1",
                           "--format=s16le", "--latency-msec=150"],
                          stdin=subprocess.PIPE)
@@ -173,14 +173,6 @@ def play_kokoro(text: str, c: dict):
     p.wait()
 
 
-def play_sapi(text: str):
-    ps = ("Add-Type -AssemblyName System.Speech;"
-          "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;"
-          "$s.Speak([Console]::In.ReadToEnd())")
-    subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps],
-                   input=text.encode("ascii", "ignore"), check=False)
-
-
 def player(text_file: str):
     """Detached worker: owns its own process group so `stop` can kill it."""
     kill_previous()
@@ -192,8 +184,7 @@ def player(text_file: str):
         try:
             play_kokoro(text, c)
         except Exception as e:
-            log(f"kokoro failed ({e}); falling back to SAPI")
-            play_sapi(text)
+            log(f"TTS failed: {e!r} (is the server at {c['kokoro_url']} up?)")
     finally:
         try:
             if PIDFILE.read_text().strip() == str(os.getpid()):

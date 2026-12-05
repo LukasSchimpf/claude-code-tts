@@ -20,8 +20,7 @@ Claude finishes a reply
                     ├─ strips markdown / code blocks / URLs
                     └─ spawns a detached player (own process group)
                          ├─ splits text into chunks, synthesizes the next while the current plays
-                         ├─ Kokoro (HTTP, raw PCM) ─► one paplay stream
-                         └─ fallback: Windows SAPI via powershell.exe
+                         └─ Kokoro (HTTP, raw PCM) ─► one paplay stream
 
 You submit a prompt
   └─ UserPromptSubmit hook ─► speak.py stop   (kills the player)
@@ -31,12 +30,13 @@ You submit a prompt
 
 | What | Used for | Notes |
 |---|---|---|
+| Linux | platform | any distro with PulseAudio or PipeWire (`pipewire-pulse`) |
 | Python 3.8+ | the script | standard library only, no pip installs |
-| [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI) | primary TTS engine | runs **locally** at `127.0.0.1:8880` (OpenAI-compatible `/v1/audio/speech`). Installed and started here by the [VoiceMode](https://github.com/mbailey/voicemode) plugin, but any instance works. Offline once installed. |
-| `paplay` (pulseaudio-utils) | audio output | on WSL2 it talks to WSLg's PulseAudio server (`/mnt/wslg/PulseServer`) |
-| `powershell.exe` | fallback engine | WSL only; uses Windows' built-in `System.Speech` voice when Kokoro is unreachable |
+| [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI) | TTS engine | runs **locally** as a separate server at `127.0.0.1:8880` (OpenAI-compatible `/v1/audio/speech`). Install it any way you like (Docker, the [VoiceMode](https://github.com/mbailey/voicemode) installer, …). Offline once the model is downloaded. |
+| `paplay` (`pulseaudio-utils`) | audio output | plays a raw 24 kHz PCM stream |
 
-No audio leaves your machine and no cloud service is used.
+No audio leaves your machine and no cloud service is used. If the TTS server is
+unreachable, nothing is spoken and the error goes to `tts.log`.
 
 ## Install
 
@@ -94,14 +94,13 @@ model isn't involved:
 - **No sound:** check Kokoro (`curl -s localhost:8880/v1/models`) and audio
   (`paplay -v some.wav`). Errors are logged to `tts.log`.
 - **Hooks not firing:** run `/hooks` or restart Claude Code; check `jq .hooks ~/.claude/settings.json`.
-- **Chunks overlap or `stop` doesn't stop:** WSLg's RDP audio sink buffers whole
-  clips by default. That's why the player uses one raw stream with
+- **Chunks overlap or `stop` doesn't stop:** some sinks (e.g. WSLg's RDP sink)
+  buffer whole clips by default. That's why the player uses one raw stream with
   `--latency-msec=150`. Keep that flag if you change the player.
 - **Spoken twice:** the VoiceMode plugin's `converse` tool also speaks. Use one or the other.
 - It's a user-level hook, so it speaks in **every** Claude Code session on the
   machine. Use `tts off` when you don't want it.
 
-## Ideas / next steps
+## Backlog
 
-- Conversational summaries: send the reply to a small model to rewrite before speaking.
-- Per-project or per-session toggle.
+See [BACKLOG.md](BACKLOG.md).
