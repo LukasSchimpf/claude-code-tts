@@ -50,7 +50,7 @@ heard. Say their punctuation:
 - `/tts-replay` is "slash tts dash replay"; `speak.py` is "speak dot py";
   `~/.claude/tts` is "the dot claude slash tts folder".
 - Use the name the user knows rather than a path: "the engine script", "the
-  README", "your settings file". Mention a path only when they need it.
+  readme", "your settings file". Mention a path only when they need it.
 - If a name could be misheard or confused with another, spell it: "Kokoro,
   K O K O R O".
 - Don't read out long identifiers. Commit hashes, IDs and UUIDs become "the
