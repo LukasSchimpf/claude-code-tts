@@ -1,1 +1,6 @@
-{ "name": "tts", "version": "0.1.0", "description": "Read-aloud controls: /tts commands, status line indicator, stop on dictation" }
+{
+  "name": "tts",
+  "version": "0.1.0",
+  "description": "Read-aloud controls: /tts commands, status line indicator, stop on dictation",
+  "license": "MIT"
+}
