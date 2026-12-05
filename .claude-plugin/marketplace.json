@@ -1,0 +1,11 @@
+{
+  "name": "claude-tts",
+  "owner": { "name": "LukasSchimpf" },
+  "plugins": [
+    {
+      "name": "tts",
+      "source": "./mod",
+      "description": "Read-aloud controls for Claude Code: /tts commands, status indicator, stop on dictation"
+    }
+  ]
+}

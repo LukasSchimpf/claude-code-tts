@@ -2,51 +2,41 @@
 
 Not in priority order.
 
-## Interrupt a long reply
-
-**Problem:** You can't easily stop a long reply while it's being read. `! tts stop`
-works, but Claude then replies to the `!` command ("you ran tts stop…"), and
-that reply gets read aloud too.
-
-**Options:**
-- Set `"respondToBashCommands": false` in `~/.claude/settings.json`. Claude
-  then adds `!` command output to context without replying, so `! tts stop`
-  stays silent. This is the quick fix, but it applies to every `!` command.
-- **Stop when you start talking:** stop playback when dictation starts. This needs
-  a signal: a Claude Code hook for voice-input start (check whether one exists),
-  or a mic voice-activity detector (watch out for the speaker feeding back into the mic).
-- **A key:** a desktop-wide hotkey (e.g. `sxhkd`, GNOME/KDE custom shortcut)
-  bound to `tts stop`. Simple and dependable, but configured outside Claude Code.
-- **A Claude Code mod or local slash command** that runs `tts stop` without a model
-  turn. Check what the plugin system allows.
-
-## Voice speed from inside Claude Code
-
-**Goal:** something like `/tts speed 1.5` sets the playback rate for all future readouts.
-
-**Notes:**
-- The `speed` config key already exists (`config.json`). This needs a way to
-  set it plus a CLI subcommand: `tts speed 1.5` → writes `config.json`.
-- The Claude Code entry point has the same problem as interrupting: a normal
-  slash command starts a model turn (uses tokens, and the reply gets spoken).
-  Prefer an approach without a model turn: `!` with `respondToBashCommands: false`,
-  or a local command/mod.
-- Later, extend it into a general `tts set <key> <value>` for other voice settings.
-
 ## Voice selection / more voices
 
 **Goal:** choose and customize voices.
 
-**Notes:**
-- Kokoro already ships ~68 voices across ~9 languages (prefix = language +
-  gender, e.g. `af_` American female, `bm_` British male) and supports
-  blending (`"af_sky+af_bella"`). Possibly enough for a first version: `tts voice <id>`,
-  `tts voices` to list.
+**Status:** basic version done: `/tts voice <id>`, `/tts voices`.
+
+**Next:**
+- Kokoro ships ~68 voices across ~9 languages (prefix = language + gender,
+  e.g. `af_` American female, `bm_` British male) and supports blending
+  (`af_sky+af_bella`, also weighted). A friendlier picker (pane or menu) could help.
 - If that's not enough: alternative local engines (e.g. Piper for many
   lightweight voices, or a voice-cloning model). Keep the engine behind the
   OpenAI-compatible `/v1/audio/speech` interface so it stays swappable.
+
+## More settings from inside Claude Code
+
+Extend `/tts` to the other config keys (`max_chars`, `code_placeholder`), e.g.
+a general `/tts set <key> <value>`.
+
+## One-step install
+
+Move the two `settings.json` hooks (Stop, UserPromptSubmit) into the mod, so
+installing the plugin sets everything up. Keep the plain hook setup documented
+for people who only want the engine.
 
 ## Conversational summaries
 
 Optionally rewrite the reply into something more conversational before speaking
 (e.g. a small model call in the player). Must stay off the main session's tokens.
+
+## Done
+
+- **Interrupt a long reply:** stop when the dictation key (`voice:pushToTalk`)
+  is pressed, via the mod's `ui.key` hook; a stop hotkey (`ctrl+q` →
+  `command:tts-stop`); `/tts stop`. (Watching the hint line for "listening…"
+  did not work: dictation state never shows there.)
+- **Voice speed from inside Claude Code:** `/tts speed 1.5`, shown in the
+  status line when it isn't 1.

@@ -4,3 +4,4 @@ disabled
 player.pid
 tts.log
 __pycache__/
+mod/.claude-plugin/types/

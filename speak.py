@@ -219,8 +219,30 @@ def hook():
     speak_detached(clean(msg, cfg()))
 
 
+def set_config(key, value):
+    try:
+        c = json.loads(CONFIG.read_text())
+    except Exception:
+        c = {}
+    c[key] = value
+    CONFIG.write_text(json.dumps(c, indent=2) + "\n")
+
+
+def voices(c):
+    url = c["kokoro_url"].rsplit("/audio/speech", 1)[0] + "/audio/voices"
+    with urllib.request.urlopen(url, timeout=5) as r:
+        return [v["id"] if isinstance(v, dict) else v
+                for v in json.load(r)["voices"]]
+
+
+def fail(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(2)
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
+    arg = sys.argv[2] if len(sys.argv) > 2 else None
     if cmd == "hook":
         hook()
     elif cmd == "_play":
@@ -239,9 +261,45 @@ def main():
         main()
     elif cmd == "say":
         speak_detached(clean(" ".join(sys.argv[2:]) or sys.stdin.read(), cfg()))
+    elif cmd == "speed":
+        if arg is None:
+            print(cfg()["speed"])
+            return
+        try:
+            v = float(arg.rstrip("xX×"))
+        except ValueError:
+            fail(f"not a number: {arg}")
+        if not 0.25 <= v <= 4:
+            fail("speed must be between 0.25 and 4")
+        set_config("speed", v)
+        print(f"speed: {v:g}x")
+    elif cmd == "voice":
+        if arg is None:
+            print(cfg()["voice"])
+            return
+        try:
+            known = voices(cfg())
+        except Exception:
+            known = None          # server down: accept as-is
+        parts = arg.split("+")    # Kokoro blends: af_sky+af_bella
+        if known is not None and any(p not in known for p in parts):
+            fail(f"unknown voice: {arg} (try: tts voices)")
+        set_config("voice", arg)
+        print(f"voice: {arg}")
+    elif cmd == "voices":
+        try:
+            print(" ".join(voices(cfg())))
+        except Exception as e:
+            fail(f"could not list voices: {e}")
     elif cmd == "status":
-        print("tts:", "off" if DISABLED.exists() else "on")
-        print("config:", json.dumps(cfg()))
+        c = cfg()
+        on = not DISABLED.exists()
+        if arg == "--json":
+            print(json.dumps({"enabled": on, "speed": c["speed"],
+                              "voice": c["voice"]}))
+        else:
+            print("tts:", "on" if on else "off")
+            print("config:", json.dumps(c))
     else:
         print(__doc__)
         sys.exit(1)

@@ -4,7 +4,13 @@ A minimal read-aloud tool for Claude Code. When Claude finishes a reply,
 the final message is spoken through a local TTS engine. When you submit your
 next prompt, playback stops.
 
-It runs as a Claude Code **hook**, not as an MCP tool or a skill, so:
+Two parts:
+
+- **The engine** (`speak.py`): runs as a Claude Code **hook**, not as an MCP tool or a skill.
+- **The mod** (`mod/`, optional): a Claude Code plugin that adds `/tts` commands, a
+  status indicator, and stops playback when you start dictating.
+
+Neither involves the model, so:
 
 - **No tokens used.** The model never calls anything; the hook runs after the reply is done.
 - **The text is unchanged.** It reads the same text shown in the terminal, minus
@@ -24,6 +30,11 @@ Claude finishes a reply
 
 You submit a prompt
   └─ UserPromptSubmit hook ─► speak.py stop   (kills the player)
+
+With the mod installed:
+  /tts …, /tts-stop, a hotkey ─► speak.py <command>   (runs locally, no model turn)
+  your dictation key (voice:pushToTalk) ─► speak.py stop
+  status line under the prompt ◄─ speak.py status --json
 ```
 
 ## Dependencies
@@ -65,17 +76,67 @@ Add the hooks to `~/.claude/settings.json` (merge with any existing `hooks`):
 
 Run `/hooks` once, or restart Claude Code, to load them.
 
+### The mod (optional)
+
+The repo is also a plugin marketplace. Install the mod from your clone:
+
+```sh
+claude plugin marketplace add ~/.claude/tts
+claude plugin install tts@claude-tts
+```
+
+or from GitHub, at the Claude Code prompt:
+
+```
+/plugin install tts --marketplace <owner>/<repo>
+```
+
+The mod expects the engine at `~/.claude/tts/speak.py`; set `CLAUDE_TTS_ENGINE`
+to use another path. A hotkey for stopping goes in `~/.claude/keybindings.json`:
+
+```json
+{
+  "$schema": "https://www.schemastore.org/claude-code-keybindings.json",
+  "bindings": [
+    { "context": "Chat", "bindings": { "ctrl+q": "command:tts-stop" } }
+  ]
+}
+```
+
 ## Usage
 
-Run these from Claude Code's prompt with a `!` prefix (e.g. `! tts off`) so the
-model isn't involved:
+### With the mod
+
+These run locally, without a model turn, and work while Claude is replying:
+
+| Command | Effect |
+|---|---|
+| `/tts` | show status (`/tts help` for all commands) |
+| `/tts on` / `off` / `toggle` | enable / disable speaking |
+| `/tts stop`, `/tts-stop`, your hotkey | stop current playback |
+| `/tts speed 1.5` | speaking rate, 0.25 to 4 |
+| `/tts voice af_bella` | voice; blends like `af_sky+af_bella` work |
+| `/tts voices` | list the server's voices |
+| `/tts say text` | speak some text |
+
+The status line under the prompt shows `🔊 TTS on · af_sky` (the speed is
+shown only when it isn't 1), or `🔇 TTS off`. Pressing the dictation key
+stops playback.
+
+### Without the mod
+
+Run the CLI from Claude Code's prompt with a `!` prefix (e.g. `! tts off`), or
+from any terminal. Claude replies to `!` commands unless `respondToBashCommands`
+is `false`, and that reply is then read aloud.
 
 | Command | Effect |
 |---|---|
 | `tts on` / `tts off` / `tts toggle` | enable / disable speaking (state is the `disabled` flag file) |
 | `tts stop` | stop current playback |
+| `tts speed [N]` / `tts voice [ID]` | show or set speed / voice |
+| `tts voices` | list available voices |
 | `tts say "text"` | speak arbitrary text (also reads stdin) |
-| `tts status` | show on/off and effective config |
+| `tts status [--json]` | show on/off and effective config |
 
 ## Configuration
 
@@ -98,6 +159,8 @@ model isn't involved:
   buffer whole clips by default. That's why the player uses one raw stream with
   `--latency-msec=150`. Keep that flag if you change the player.
 - **Spoken twice:** the VoiceMode plugin's `converse` tool also speaks. Use one or the other.
+- **Mod commands missing:** `claude plugin list` should show `tts@claude-tts`
+  enabled; after editing `mod/`, run `/reload-plugins`.
 - It's a user-level hook, so it speaks in **every** Claude Code session on the
   machine. Use `tts off` when you don't want it.
 
