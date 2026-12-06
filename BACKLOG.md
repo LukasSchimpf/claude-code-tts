@@ -47,6 +47,21 @@ you're in. In session A, `ctrl+q` may replay session B's reply.
 output: a new reply from any session cuts off the current one, and stop in
 any session stops it). That's probably right, but worth confirming.
 
+## Turning TTS on switches to the Hands-free style
+
+**Goal:** `/tts on` (and `/tts toggle` to on) also selects the Hands-free
+output style, so replies are written to be heard. It only sets the style at
+that moment: the user can still pick another style afterwards, and TTS stays
+on. (Whether `/tts off` should switch back is open.)
+
+**How, to check:** the plugin API has no call that sets the output style (the
+`prompt.compose` input only reports it). Candidates:
+- write `outputStyle: "tts:Hands-free"` to the user's settings (as
+  `/output-style` does) and check whether the running session picks it up;
+- or, while TTS is on, add the style's text to the system prompt through a
+  `prompt.compose` hook, unless another style is selected. Only if the first
+  doesn't take effect, since it bypasses the style picker.
+
 ## More settings from inside Claude Code
 
 Extend `/tts` to the other config keys (`max_chars`, `code_placeholder`), e.g.
