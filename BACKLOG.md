@@ -52,7 +52,9 @@ any session stops it). That's probably right, but worth confirming.
 **Goal:** `/tts on` (and `/tts toggle` to on) also selects the Hands-free
 output style, so replies are written to be heard. It only sets the style at
 that moment: the user can still pick another style afterwards, and TTS stays
-on. (Whether `/tts off` should switch back is open.)
+on. `/tts off` switches the style back to what it was before `/tts on`
+(the style is only useful with TTS), unless the user picked another style in
+the meantime.
 
 **How, to check:** the plugin API has no call that sets the output style (the
 `prompt.compose` input only reports it). Candidates:
@@ -61,6 +63,33 @@ on. (Whether `/tts off` should switch back is open.)
 - or, while TTS is on, add the style's text to the system prompt through a
   `prompt.compose` hook, unless another style is selected. Only if the first
   doesn't take effect, since it bypasses the style picker.
+
+## Optional voice input that tidies up dictation (experimental, speculative)
+
+**Problem:** spoken thoughts often come out unclear: repeated phrases,
+false starts, ideas in a rambling order. Claude Code's built-in dictation sends
+the transcript as it is.
+
+**Idea:** widen the project's scope with an alternative voice input that
+interprets the transcript before it's sent as the prompt: removes repetition
+and filler, fixes misheard technical words, puts the request in a clear form,
+without changing what is asked.
+
+**Must:** strictly opt-in. By default everything works on the raw voice input
+(Claude Code's own dictation, unchanged). The tidy-up is an experimental
+setting the user turns on.
+
+**Open questions:**
+- Recording and transcription: own recording plus a local speech-to-text
+  server (e.g. whisper, as VoiceMode uses), or hook into Claude Code's
+  dictation if the API ever exposes its transcript before submit
+  (`prompt.submit` could rewrite the text; it would apply to typed prompts too
+  unless it can tell dictation apart).
+- Who rewrites: a small local model (fast, free) or a Claude model call
+  (`$.model`; costs tokens, which the project avoids by default).
+- Showing the result: let the user see, edit or reject the tidied prompt
+  before it's sent, and keep the raw transcript available.
+- Shares groundwork with "Start dictation after the reply is read".
 
 ## More settings from inside Claude Code
 
