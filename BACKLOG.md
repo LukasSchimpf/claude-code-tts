@@ -116,6 +116,22 @@ Either way: default `ctrl+q`, skip it if the user already bound that key to
 something else, and keep `/tts-stop-or-replay` working for people who bind it
 themselves.
 
+## Plug and play: set up everything the plugin needs
+
+**Problem:** the plugin assumes a voice server (Kokoro) is already running and
+that its other dependencies are installed. On a fresh machine nothing is read
+aloud and nothing says why: the player fails silently and the hotkey just
+keeps "replaying".
+
+**Requirements:**
+- The plugin assumes nothing else is set up or running.
+- It notices what's missing and tells the user, in the session.
+- Setup either installs what's missing for the user, only with their consent
+  (saying what will be downloaded or changed first), or gives them clear
+  instructions to do it themselves.
+
+**Status:** requirements only; how to do it is not decided yet.
+
 ## More settings from inside Claude Code
 
 Extend `/tts` to the other config keys (`max_chars`, `code_placeholder`), e.g.
