@@ -119,7 +119,7 @@ mod/                      the Claude Code plugin
   output-styles/          the Hands-free output style
 
 Claude finishes a reply
-  └─ Stop event ─► speak.py hook
+  └─ turn.complete ─► speak.py hook
                     ├─ strips markdown / code blocks / URLs
                     └─ spawns a detached player (own process group)
                          ├─ splits text into chunks, synthesizes the next while the current plays

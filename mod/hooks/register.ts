@@ -153,9 +153,12 @@ export const register: Register = on => {
 
   // Read the finished reply aloud. The engine detaches its player and
   // returns at once, so this never holds Claude Code up.
-  on('classic.Stop', ($, e, next) => {
-    const text = e.last_assistant_message
-    if (text) {
+  // The main loop's answer, at the end of each turn. (Not the classic Stop
+  // settings hook: organizations' managed settings can keep plugins installed
+  // by the user out of those.) Subagent turns and interrupted turns are skipped.
+  on('turn.complete', ($, e, next) => {
+    const text = e.answer
+    if (text && e.agentId === undefined && e.reason === 'answer') {
       void engine($, ['hook'], JSON.stringify({ last_assistant_message: text }))
         .catch(() => undefined)
     }
