@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lightweight read-aloud for Claude Code replies.
 
-Called by the Claude Code mod in this plugin (or by a Stop hook); no model
+Called by the Claude Code mod in this plugin (or by a Stop settings hook); no model
 involvement, no tokens. Speaks the final assistant message via a local Kokoro server (OpenAI-compatible speech API),
 played through paplay (PulseAudio / PipeWire). Failures go to tts.log.
 
