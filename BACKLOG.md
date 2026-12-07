@@ -91,6 +91,31 @@ setting the user turns on.
   before it's sent, and keep the raw transcript available.
 - Shares groundwork with "Start dictation after the reply is read".
 
+## Hotkey without editing keybindings.json
+
+**Problem:** the stop-or-replay hotkey needs a manual entry in
+`~/.claude/keybindings.json` (`"ctrl+q": "command:tts-stop-or-replay"`). On a
+new machine it silently does nothing until the user adds it.
+
+**Goal:** the hotkey works as soon as the plugin is installed or first used,
+and the user can change it from inside the session, e.g. `/tts key ctrl+e`
+(and `/tts key off`), shown in `/tts` status.
+
+**How, to check:** the plugin API has no call to register a keybinding.
+Candidates:
+- handle the key in the mod's own `ui.key` hook at the prompt: match the
+  configured chord, run stop-or-replay, don't pass the key on. The chord lives
+  in the engine's `config.json`, so `/tts key` changes it with no file edits
+  and no restart. Check that the hook sees the key while Claude is responding,
+  and that it can't shadow a key Claude Code itself needs.
+- or, on first use, offer to add the entry to `~/.claude/keybindings.json`
+  (merging, never overwriting), and have `/tts key` rewrite it. Touches the
+  user's own config file, so ask first.
+
+Either way: default `ctrl+q`, skip it if the user already bound that key to
+something else, and keep `/tts-stop-or-replay` working for people who bind it
+themselves.
+
 ## More settings from inside Claude Code
 
 Extend `/tts` to the other config keys (`max_chars`, `code_placeholder`), e.g.
