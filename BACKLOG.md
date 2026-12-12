@@ -30,23 +30,6 @@ the person. Needs:
   VoiceMode's whisper server) that types the transcript into the prompt
   (`prompt.fill`/`prompt.edit` events may allow that).
 
-## Replay per session
-
-**Problem:** with several Claude Code sessions open, the replay hotkey reads
-the last reply of whichever session spoke most recently, not of the session
-you're in. In session A, `ctrl+q` may replay session B's reply.
-
-**Idea:** keep the last reply per session.
-- The engine stores it as `last-<session_id>.txt` (and still `last.txt`, the
-  latest of any session, for `tts replay` in a terminal).
-- The mod passes the session ID along: the Stop event carries `session_id`,
-  and the mod remembers its own session's ID for `/tts replay` and the hotkey.
-- Clean up files of old sessions (e.g. older than a week).
-
-**Related, to decide:** stop and new replies are global today (one audio
-output: a new reply from any session cuts off the current one, and stop in
-any session stops it). That's probably right, but worth confirming.
-
 ## Turning TTS on switches to the Hands-free style
 
 **Goal:** `/tts on` (and `/tts toggle` to on) also selects the Hands-free
@@ -155,3 +138,6 @@ a general `/tts set <key> <value>`.
 - **Replies written for listening:** the Hands-free output style
   (`mod/output-styles/hands-free.md`) has Claude write replies to be heard,
   which covered the planned rewrite layer (rules, pronunciation, model rewrite).
+- **Replay per session:** replay and the hotkey read the current session's
+  last reply, not the latest of any session. Stopping stays global (there is
+  one audio output).

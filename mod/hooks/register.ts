@@ -8,6 +8,14 @@ const ENGINE_SH = 'exec python3 "${CLAUDE_TTS_ENGINE:-$0}" "$@"'
 
 type Status = { enabled: boolean; speed: number; voice: string }
 
+// This session's last reply, for replay. The engine's own last.txt holds the
+// latest reply of any session. Kept with the conversation, so it survives a
+// plugin reload and `claude --resume`.
+const REPLY = { plugin: 'tts', key: 'reply' } as const
+// A kept value holds 100,000 serialized characters; escapes can double a
+// character. A longer reply replays its beginning.
+const REPLY_MAX = 49_000
+
 const USAGE = [
   '/tts                 show status',
   '/tts on | off | toggle',
@@ -27,6 +35,12 @@ async function engine($: EngineInterface, args: string[], stdin?: string) {
     ...(stdin === undefined ? {} : { stdin }),
   })
   return { ok: r.exitCode === 0, out: (r.stdout + r.stderr).trim() }
+}
+
+// `replay` or `stop-or-replay`, of this session's reply ('' = none yet)
+async function replay($: EngineInterface, sub: string) {
+  const { value = '' } = await $.state.get(REPLY)
+  return engine($, [sub, '--stdin'], value)
 }
 
 // "af_sky" -> "Sky"; blends "af_sky+af_bella(2)" -> "Sky + Bella"
@@ -117,13 +131,13 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'tts-stop-or-replay' }, async $ => {
-    const r = await engine($, ['stop-or-replay'])
+    const r = await replay($, 'stop-or-replay')
     const icon = r.out.endsWith('stopped') ? '⏹' : '🔁'
     return { text: r.ok ? `${icon} ${r.out}` : r.out, isTextDisplayOnly: true }
   })
 
   on('command.run', { command: 'tts-replay' }, async $ => {
-    const r = await engine($, ['replay'])
+    const r = await replay($, 'replay')
     return { text: r.ok ? '🔁 replaying' : r.out, isTextDisplayOnly: true }
   })
 
@@ -142,7 +156,7 @@ export const register: Register = on => {
       text = USAGE
     } else if (['on', 'off', 'toggle', 'stop', 'replay', 'speed', 'voice', 'voices', 'say'].includes(sub)) {
       const args = sub === 'say' ? [sub, rest.join(' ')] : [sub, ...rest]
-      const r = await engine($, args)
+      const r = sub === 'replay' ? await replay($, sub) : await engine($, args)
       const line = await refresh($)
       text = !r.ok ? `tts ${sub}: ${r.out}` : sub === 'voices' ? r.out : line
     } else {
@@ -156,11 +170,12 @@ export const register: Register = on => {
   // The main loop's answer, at the end of each turn. (Not the classic Stop
   // settings hook: organizations' managed settings can keep plugins installed
   // by the user out of those.) Subagent turns and interrupted turns are skipped.
-  on('turn.complete', ($, e, next) => {
+  on('turn.complete', async ($, e, next) => {
     const text = e.answer
     if (text && e.agentId === undefined && e.reason === 'answer') {
       void engine($, ['hook'], JSON.stringify({ last_assistant_message: text }))
         .catch(() => undefined)
+      await $.state.set(REPLY, text.slice(0, REPLY_MAX), { lasts: 'transcript' })
     }
     return next(e)
   })

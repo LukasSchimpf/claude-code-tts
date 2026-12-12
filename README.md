@@ -94,7 +94,7 @@ These commands run locally, with no model turn, and work while Claude is replyin
 | `/tts` | show status (`/tts help` for all commands) |
 | `/tts on` / `off` / `toggle` | enable / disable speaking |
 | `/tts stop`, `/tts-stop` | stop current playback |
-| `/tts replay`, `/tts-replay` | read the last reply again (works while off too) |
+| `/tts replay`, `/tts-replay` | read this session's last reply again (works while off too) |
 | `/tts-stop-or-replay`, your hotkey | stop if speaking, else replay |
 | `/tts speed 1.5` | speaking rate, 0.25 to 4 |
 | `/tts voice af_bella` | voice; blends like `af_sky+af_bella` work |
@@ -109,6 +109,7 @@ Playback stops when you send a message, press your hotkey, or press the
 key bound to dictation (`voice:pushToTalk`, space by default).
 
 The same commands work in a terminal as `tts <command>` (see Optional extras).
+There, `tts replay` reads the latest reply of any session.
 
 ## How it works
 
@@ -128,7 +129,8 @@ Claude finishes a reply
 You send a message / press the dictation key
   └─ speak.py stop   (kills the player)
 
-The hotkey ─► speak.py stop-or-replay   (stop if playing, else speak last.txt)
+The hotkey ─► speak.py stop-or-replay   (stop if playing, else speak this
+                                         session's last reply)
 
 /tts … ─► speak.py <command>;  status line ◄─ speak.py status --json
 ```
@@ -150,7 +152,7 @@ is optional, and `/tts speed` and `/tts voice` write it for you. Defaults are in
 | `max_chars` | `0` | truncate long replies (0 = no limit) |
 | `code_placeholder` | `""` | text spoken in place of a code block (empty = skip silently) |
 
-Runtime files (player PID, `tts.log`, `last.txt` for replay) are in
+Runtime files (player PID, `tts.log`, `last.txt` for `tts replay`) are in
 `~/.local/state/claude-tts/`.
 `CLAUDE_TTS_ENGINE` points the plugin at another copy of `speak.py`.
 
@@ -166,7 +168,8 @@ claude plugin install tts@claude-tts
 ```
 
 After editing `mod/`, run `/reload-plugins`. `claude plugin validate mod` checks
-the plugin.
+the plugin. Tests: `claude plugin test mod` for the plugin,
+`python3 -m unittest discover -s tests` for the engine.
 
 ## Troubleshooting
 

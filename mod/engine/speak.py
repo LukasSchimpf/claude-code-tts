@@ -9,8 +9,10 @@ Usage:
   speak.py hook          # Stop hook: reads hook JSON on stdin
   speak.py on|off|toggle # enable / disable speaking
   speak.py stop          # stop current playback
-  speak.py replay        # read the last reply again (even while off)
-  speak.py stop-or-replay  # stop if speaking, else replay (for a hotkey)
+  speak.py replay [--stdin]  # read the last reply again (even while off)
+  speak.py stop-or-replay [--stdin]  # stop if speaking, else replay (hotkey)
+                         # --stdin: replay that text instead (the mod passes
+                         # its own session's reply; empty = nothing to replay)
   speak.py speed [N] | voice [ID] | voices
   speak.py status [--json]
   speak.py say "text"    # speak arbitrary text
@@ -36,7 +38,7 @@ CONFIG = CONF_DIR / "config.json"      # user settings (speed, voice, ...)
 DISABLED = CONF_DIR / "disabled"       # flag file: present = off
 PIDFILE = STATE_DIR / "player.pid"
 LOG = STATE_DIR / "tts.log"
-LAST = STATE_DIR / "last.txt"          # last reply, for `replay`
+LAST = STATE_DIR / "last.txt"          # latest reply of any session
 
 DEFAULTS = {
     "kokoro_url": "http://127.0.0.1:8880/v1/audio/speech",
@@ -290,13 +292,18 @@ def main():
             kill_previous()
             print("stopped")
         else:
-            sys.argv[1:] = ["replay"]
+            sys.argv[1] = "replay"
             main()
             print("replaying")
     elif cmd == "replay":
-        try:
-            text = LAST.read_text()
-        except FileNotFoundError:
+        if arg == "--stdin":
+            text = clean(sys.stdin.read(), cfg())
+        else:
+            try:
+                text = LAST.read_text()
+            except FileNotFoundError:
+                text = ""
+        if not text.strip():
             fail("nothing to replay yet")
         speak_detached(text)
     elif cmd == "say":
