@@ -1,6 +1,6 @@
 {
   "name": "tts",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Read Claude Code replies aloud with local Kokoro TTS: /tts commands, status indicator, stop on dictation",
   "license": "MIT",
   "types": "./types/index.d.ts"

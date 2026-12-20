@@ -147,6 +147,8 @@ is optional, and `/tts speed` and `/tts voice` write it for you. Defaults are in
 | Key | Default | Meaning |
 |---|---|---|
 | `kokoro_url` | `http://127.0.0.1:8880/v1/audio/speech` | TTS endpoint (any OpenAI-compatible server that returns `pcm` at 24 kHz) |
+| `model` | `kokoro` | model name sent with each request; a proxy such as LiteLLM may name Kokoro differently |
+| `api_key_file` | `""` | a file holding the server's key, sent as `Authorization: Bearer`; empty for a server without a key. A path, so the key never sits in the config |
 | `voice` | `af_sky` | Kokoro voice (`/tts voices` to list) |
 | `speed` | `1.0` | speaking rate |
 | `max_chars` | `0` | truncate long replies (0 = no limit) |
