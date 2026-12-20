@@ -109,12 +109,12 @@ class ServerWithKeyTest(ReplayTest):
         conf = self.root / "conf/config.json"
         c = json.loads(conf.read_text())
         (self.root / "key").write_text("sk-test\n")
-        c.update(model="local-first/kokoro", api_key_file=str(self.root / "key"))
+        c.update(model="tts-kokoro", api_key_file=str(self.root / "key"))
         conf.write_text(json.dumps(c))
 
     def test_sends_the_model_name_and_the_key(self):
         r = self.run_engine("say", "Through the router.")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.heard(), ["Through the router."])
-        self.assertEqual(self.requests[0], {"model": "local-first/kokoro", "auth": "Bearer sk-test"})
+        self.assertEqual(self.requests[0], {"model": "tts-kokoro", "auth": "Bearer sk-test"})
 

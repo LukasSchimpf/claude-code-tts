@@ -154,6 +154,21 @@ is optional, and `/tts speed` and `/tts voice` write it for you. Defaults are in
 | `max_chars` | `0` | truncate long replies (0 = no limit) |
 | `code_placeholder` | `""` | text spoken in place of a code block (empty = skip silently) |
 
+A plain Kokoro-FastAPI on `127.0.0.1:8880` needs none of these keys. For Kokoro
+behind a server that wants a key and its own model name (a LiteLLM proxy, for
+example), the config could look like this; the key itself stays in its own file:
+
+```json
+{
+  "kokoro_url": "https://tts.example.lan/v1/audio/speech",
+  "model": "tts-kokoro",
+  "api_key_file": "~/.config/claude-tts/key"
+}
+```
+
+Such servers often don't offer `/v1/audio/voices`, so `/tts voices` can't list
+the voices there: set one directly with `/tts voice af_heart`.
+
 Runtime files (player PID, `tts.log`, `last.txt` for `tts replay`) are in
 `~/.local/state/claude-tts/`.
 `CLAUDE_TTS_ENGINE` points the plugin at another copy of `speak.py`.
