@@ -19,11 +19,14 @@ class ReplayTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         self.spoken = spoken = []
+        self.requests = requests = []
 
         class Kokoro(BaseHTTPRequestHandler):
             def do_POST(handler):
                 body = handler.rfile.read(int(handler.headers["Content-Length"]))
                 spoken.append(json.loads(body)["input"])
+                requests.append({"model": json.loads(body)["model"],
+                                 "auth": handler.headers.get("Authorization")})
                 handler.send_response(200)
                 handler.send_header("Content-Length", "2")
                 handler.end_headers()
@@ -47,6 +50,7 @@ class ReplayTest(unittest.TestCase):
         self.state = root / "state/claude-tts"
         self.state.mkdir(parents=True)
         (self.state / "last.txt").write_text("Reply from another session.")
+        self.root = root
         self.env = dict(os.environ, CLAUDE_TTS_HOME=str(root / "conf"),
                         XDG_STATE_HOME=str(root / "state"),
                         PATH=f"{player.parent}{os.pathsep}{os.environ['PATH']}")
@@ -95,3 +99,22 @@ class ReplayTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ServerWithKeyTest(ReplayTest):
+    """A proxy such as a LiteLLM router: its own model name, and a key read from a file."""
+
+    def setUp(self):
+        super().setUp()
+        conf = self.root / "conf/config.json"
+        c = json.loads(conf.read_text())
+        (self.root / "key").write_text("sk-test\n")
+        c.update(model="local-first/kokoro", api_key_file=str(self.root / "key"))
+        conf.write_text(json.dumps(c))
+
+    def test_sends_the_model_name_and_the_key(self):
+        r = self.run_engine("say", "Through the router.")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.heard(), ["Through the router."])
+        self.assertEqual(self.requests[0], {"model": "local-first/kokoro", "auth": "Bearer sk-test"})
+

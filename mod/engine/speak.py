@@ -42,6 +42,8 @@ LAST = STATE_DIR / "last.txt"          # latest reply of any session
 
 DEFAULTS = {
     "kokoro_url": "http://127.0.0.1:8880/v1/audio/speech",
+    "model": "kokoro",       # the model name the server expects (a LiteLLM router: its name for Kokoro)
+    "api_key_file": "",      # a file holding a key, sent as "Authorization: Bearer"; "" = no key
     "voice": "af_sky",
     "speed": 1.0,
     "max_chars": 0,          # 0 = no limit
@@ -146,13 +148,20 @@ def kill_previous():
         pass
 
 
+def auth(c: dict) -> dict:
+    """The Authorization header for servers that need a key (api_key_file), else nothing."""
+    if not c.get("api_key_file"):
+        return {}
+    return {"Authorization": "Bearer " + Path(c["api_key_file"]).expanduser().read_text().strip()}
+
+
 def kokoro(text: str, c: dict) -> bytes:
     body = json.dumps({
-        "model": "kokoro", "input": text, "voice": c["voice"],
+        "model": c["model"], "input": text, "voice": c["voice"],
         "speed": c["speed"], "response_format": "pcm",
     }).encode()
     req = urllib.request.Request(c["kokoro_url"], data=body,
-                                 headers={"Content-Type": "application/json"})
+                                 headers={"Content-Type": "application/json", **auth(c)})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
 
@@ -257,7 +266,7 @@ def set_config(key, value):
 
 def voices(c):
     url = c["kokoro_url"].rsplit("/audio/speech", 1)[0] + "/audio/voices"
-    with urllib.request.urlopen(url, timeout=5) as r:
+    with urllib.request.urlopen(urllib.request.Request(url, headers=auth(c)), timeout=5) as r:
         return [v["id"] if isinstance(v, dict) else v
                 for v in json.load(r)["voices"]]
 
@@ -337,7 +346,8 @@ def main():
         try:
             print(" ".join(voices(cfg())))
         except Exception as e:
-            fail(f"could not list voices: {e}")
+            fail(f"could not list voices: {e} (Kokoro-FastAPI lists them; other servers, such as a "
+                 "LiteLLM router, may not: set one with tts voice ID)")
     elif cmd == "status":
         c = cfg()
         on = not DISABLED.exists()
